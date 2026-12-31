@@ -7,6 +7,7 @@ export const COPY = {
     nav: {
       dashboard: 'الرئيسية',
       core: 'أطلس الأساسي',
+      computer: 'الحاسوب',
       avatars: 'الشخصيات الافتراضية',
       tools: 'الأدوات الرقمية',
       agents: 'الوكلاء (20)',
@@ -68,6 +69,7 @@ export const COPY = {
     nav: {
       dashboard: 'Overview',
       core: 'Atlas Core',
+      computer: 'Computer',
       avatars: 'Virtual Avatars',
       tools: 'Digital Hands',
       agents: 'Agents (20)',

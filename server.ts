@@ -6,6 +6,7 @@ import path from 'node:path';
 import vm from 'node:vm';
 import { GoogleGenAI } from '@google/genai';
 import { z } from 'zod';
+import { registerComputerRoutes, type ComputerModelClient } from './server/computer/router.ts';
 import {
   CENTRAL_REPORT_EMAIL,
   extractInteractivePage,
@@ -1851,6 +1852,13 @@ CRITICAL EVIDENCE RULES:
     res.setHeader('Content-Type', 'application/json; charset=utf-8');
     res.setHeader('Content-Disposition', 'attachment; filename="atlas-source-bundle.json"');
     res.send(JSON.stringify(payload, null, 2));
+  });
+
+  registerComputerRoutes(app, {
+    requireAuth,
+    rateLimit,
+    ai: ai as unknown as ComputerModelClient,
+    modelName: MODEL_NAME,
   });
 
   if (process.env.NODE_ENV !== 'production') {
