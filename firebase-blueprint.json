@@ -1,0 +1,298 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Private workspace settings and quota counters for an authenticated owner.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "email": { "type": "string", "format": "email", "maxLength": 200 },
+        "displayName": { "type": "string", "maxLength": 120 },
+        "centralOwnerEmail": { "type": "string", "format": "email", "maxLength": 200 },
+        "language": { "type": "string", "enum": ["ar", "en"] },
+        "theme": { "type": "string", "enum": ["light", "dark"] },
+        "seededAgents": { "type": "boolean" },
+        "seededKnowledge": { "type": "boolean" },
+        "telegramConfigured": { "type": "boolean" },
+        "aiRequestsCount": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "email", "displayName", "centralOwnerEmail", "language", "theme", "seededAgents", "seededKnowledge", "telegramConfigured", "aiRequestsCount", "createdAt", "updatedAt"]
+    },
+    "TaskRecord": {
+      "title": "TaskRecord",
+      "description": "Persistent task queue item orchestrated by ATLAS Core and delegated agents.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "prompt": { "type": "string", "minLength": 1, "maxLength": 4000 },
+        "language": { "type": "string", "enum": ["ar", "en"] },
+        "assignedAgentId": { "type": "string", "maxLength": 128 },
+        "delegatedAgents": { "type": "array" },
+        "planSteps": { "type": "array" },
+        "status": { "type": "string", "enum": ["queued", "running", "awaiting_approval", "completed", "failed", "cancelled"] },
+        "priority": { "type": "string", "enum": ["low", "medium", "high", "urgent"] },
+        "retryCount": { "type": "number" },
+        "maxRetries": { "type": "number" },
+        "checkpoint": { "type": "string", "maxLength": 500 },
+        "resultSummary": { "type": "string", "maxLength": 20000 },
+        "errorMessage": { "type": "string", "maxLength": 2000 },
+        "approvalRequired": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "title", "prompt", "language", "assignedAgentId", "delegatedAgents", "planSteps", "status", "priority", "retryCount", "maxRetries", "checkpoint", "resultSummary", "errorMessage", "approvalRequired", "createdAt", "updatedAt"]
+    },
+    "AgentProfile": {
+      "title": "AgentProfile",
+      "description": "Specialized autonomous agent definition with explicit permissions and boundaries.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "code": { "type": "string", "minLength": 1, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "nameAr": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "nameEn": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "roleAr": { "type": "string", "minLength": 1, "maxLength": 500 },
+        "roleEn": { "type": "string", "minLength": 1, "maxLength": 500 },
+        "category": { "type": "string", "enum": ["core", "growth", "engineering", "operations", "knowledge", "finance"] },
+        "permissions": { "type": "array" },
+        "requiresApprovalFor": { "type": "array" },
+        "systemPrompt": { "type": "string", "minLength": 1, "maxLength": 3000 },
+        "status": { "type": "string", "enum": ["ready", "busy", "paused"] },
+        "tasksCompleted": { "type": "number" },
+        "tasksFailed": { "type": "number" },
+        "isCustom": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "code", "nameAr", "nameEn", "roleAr", "roleEn", "category", "permissions", "requiresApprovalFor", "systemPrompt", "status", "tasksCompleted", "tasksFailed", "isCustom", "createdAt", "updatedAt"]
+    },
+    "ApprovalRequest": {
+      "title": "ApprovalRequest",
+      "description": "Explicit owner approval gate for sensitive, external, financial, or irreversible operations.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "actionType": { "type": "string", "enum": ["publish", "delete", "pricing", "external_message", "customer_contact", "financial", "purchase", "ownership", "security", "irreversible"] },
+        "riskLevel": { "type": "string", "enum": ["low", "medium", "high", "critical"] },
+        "requestedByAgentId": { "type": "string", "maxLength": 128 },
+        "relatedTaskId": { "type": "string", "maxLength": 128 },
+        "payloadSummary": { "type": "string", "minLength": 1, "maxLength": 4000 },
+        "decision": { "type": "string", "enum": ["pending", "approved", "rejected"] },
+        "decisionNote": { "type": "string", "maxLength": 1000 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "title", "actionType", "riskLevel", "requestedByAgentId", "relatedTaskId", "payloadSummary", "decision", "decisionNote", "createdAt", "updatedAt"]
+    },
+    "LeadRecord": {
+      "title": "LeadRecord",
+      "description": "Lead generation and customer research record with anti-duplicate key and draft proposals.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "businessName": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "sector": { "type": "string", "maxLength": 120 },
+        "region": { "type": "string", "enum": ["gulf", "egypt", "arab", "international"] },
+        "country": { "type": "string", "maxLength": 100 },
+        "city": { "type": "string", "maxLength": 100 },
+        "contactInfo": { "type": "string", "maxLength": 300 },
+        "sourceUrl": { "type": "string", "maxLength": 500 },
+        "evidenceNotes": { "type": "string", "maxLength": 3000 },
+        "status": { "type": "string", "enum": ["new", "researched", "qualified", "proposal_drafted", "awaiting_approval", "won", "archived"] },
+        "score": { "type": "number" },
+        "proposalDraft": { "type": "string", "maxLength": 10000 },
+        "draftMessage": { "type": "string", "maxLength": 4000 },
+        "duplicateKey": { "type": "string", "minLength": 1, "maxLength": 220 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "businessName", "sector", "region", "country", "city", "contactInfo", "sourceUrl", "evidenceNotes", "status", "score", "proposalDraft", "draftMessage", "duplicateKey", "createdAt", "updatedAt"]
+    },
+    "CustomerRecord": {
+      "title": "CustomerRecord",
+      "description": "CRM customer profile record isolated to the workspace owner.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "businessName": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "contactName": { "type": "string", "maxLength": 120 },
+        "sector": { "type": "string", "maxLength": 120 },
+        "country": { "type": "string", "maxLength": 100 },
+        "phone": { "type": "string", "maxLength": 60 },
+        "email": { "type": "string", "maxLength": 200 },
+        "status": { "type": "string", "enum": ["active", "follow_up", "paused", "closed"] },
+        "notes": { "type": "string", "maxLength": 3000 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "businessName", "contactName", "sector", "country", "phone", "email", "status", "notes", "createdAt", "updatedAt"]
+    },
+    "InvoiceRecord": {
+      "title": "InvoiceRecord",
+      "description": "Financial ledger record for invoices, payments, expenses, and customer debts.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "customerId": { "type": "string", "maxLength": 128 },
+        "customerName": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "title": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "recordType": { "type": "string", "enum": ["invoice", "payment", "expense", "debt"] },
+        "amount": { "type": "number" },
+        "currency": { "type": "string", "enum": ["EGP", "SAR", "AED", "USD", "EUR"] },
+        "status": { "type": "string", "enum": ["draft", "pending", "paid", "overdue"] },
+        "dueDate": { "type": "string", "maxLength": 40 },
+        "notes": { "type": "string", "maxLength": 1500 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "customerId", "customerName", "title", "recordType", "amount", "currency", "status", "dueDate", "notes", "createdAt", "updatedAt"]
+    },
+    "KnowledgeDoc": {
+      "title": "KnowledgeDoc",
+      "description": "Persistent memory, reusable versioned skills, workflows, and documentation.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "docType": { "type": "string", "enum": ["memory", "skill", "workflow", "documentation", "archive"] },
+        "version": { "type": "string", "minLength": 1, "maxLength": 32 },
+        "category": { "type": "string", "maxLength": 100 },
+        "content": { "type": "string", "minLength": 1, "maxLength": 20000 },
+        "tags": { "type": "array" },
+        "securityReviewed": { "type": "boolean" },
+        "approvedByOwner": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "title", "docType", "version", "category", "content", "tags", "securityReviewed", "approvedByOwner", "createdAt", "updatedAt"]
+    },
+    "CloudFile": {
+      "title": "CloudFile",
+      "description": "Central cloud storage file index and bounded text/JSON backups.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "fileName": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "category": { "type": "string", "enum": ["document", "backup", "report", "config", "skill", "archive"] },
+        "storageProvider": { "type": "string", "enum": ["firestore_inline", "google_drive", "nextcloud_ref", "export_bundle"] },
+        "mimeType": { "type": "string", "maxLength": 120 },
+        "sizeBytes": { "type": "number" },
+        "contentText": { "type": "string", "maxLength": 25000 },
+        "externalUrl": { "type": "string", "maxLength": 500 },
+        "version": { "type": "string", "maxLength": 32 },
+        "checksum": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "fileName", "category", "storageProvider", "mimeType", "sizeBytes", "contentText", "externalUrl", "version", "checksum", "createdAt", "updatedAt"]
+    },
+    "ScheduleJob": {
+      "title": "ScheduleJob",
+      "description": "Recurring automation workflow definition with retry and approval flags.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "description": { "type": "string", "maxLength": 1000 },
+        "agentId": { "type": "string", "maxLength": 128 },
+        "prompt": { "type": "string", "minLength": 1, "maxLength": 3000 },
+        "cadence": { "type": "string", "enum": ["once", "hourly", "daily", "weekly", "monthly"] },
+        "nextRunLabel": { "type": "string", "maxLength": 120 },
+        "enabled": { "type": "boolean" },
+        "lastRunStatus": { "type": "string", "enum": ["never", "completed", "failed", "awaiting_approval"] },
+        "runCount": { "type": "number" },
+        "requiresApproval": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "title", "description", "agentId", "prompt", "cadence", "nextRunLabel", "enabled", "lastRunStatus", "runCount", "requiresApproval", "createdAt", "updatedAt"]
+    },
+    "AuditLog": {
+      "title": "AuditLog",
+      "description": "Append-only immutable audit trail for owner actions, agent activity, and security events.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "actorType": { "type": "string", "enum": ["owner", "agent", "system"] },
+        "actorId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "eventType": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "severity": { "type": "string", "enum": ["info", "warning", "critical"] },
+        "summary": { "type": "string", "minLength": 1, "maxLength": 1000 },
+        "targetPath": { "type": "string", "maxLength": 200 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "actorType", "actorId", "eventType", "severity", "summary", "targetPath", "createdAt"]
+    },
+    "ServiceOutput": {
+      "title": "ServiceOutput",
+      "description": "Saved output generated by business and digital service modules A through G.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "moduleKey": { "type": "string", "enum": ["business_automation", "content_publishing", "audio_language", "education_knowledge", "creative_design", "research_specialist", "personal_assistant"] },
+        "title": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "inputPrompt": { "type": "string", "minLength": 1, "maxLength": 4000 },
+        "outputText": { "type": "string", "minLength": 1, "maxLength": 20000 },
+        "agentId": { "type": "string", "maxLength": 128 },
+        "status": { "type": "string", "enum": ["draft", "approved", "archived"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "moduleKey", "title", "inputPrompt", "outputText", "agentId", "status", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private workspace settings and quota counters keyed by Firebase Auth UID."
+    },
+    "/tasks/{taskId}": {
+      "schema": { "$ref": "#/entities/TaskRecord" },
+      "description": "Owner-scoped persistent task queue and ATLAS Core multi-agent execution plans."
+    },
+    "/agents/{agentId}": {
+      "schema": { "$ref": "#/entities/AgentProfile" },
+      "description": "Owner-scoped specialized agent definitions and custom agents."
+    },
+    "/approvals/{approvalId}": {
+      "schema": { "$ref": "#/entities/ApprovalRequest" },
+      "description": "Owner-scoped governance approvals with terminal decision locking."
+    },
+    "/leads/{leadId}": {
+      "schema": { "$ref": "#/entities/LeadRecord" },
+      "description": "Owner-scoped lead research, qualification scores, and draft proposals."
+    },
+    "/customers/{customerId}": {
+      "schema": { "$ref": "#/entities/CustomerRecord" },
+      "description": "Owner-scoped CRM customer records containing PII."
+    },
+    "/invoices/{invoiceId}": {
+      "schema": { "$ref": "#/entities/InvoiceRecord" },
+      "description": "Owner-scoped financial records (invoices, payments, expenses, debts)."
+    },
+    "/knowledge/{docId}": {
+      "schema": { "$ref": "#/entities/KnowledgeDoc" },
+      "description": "Owner-scoped memory, versioned skills, workflows, and documentation."
+    },
+    "/files/{fileId}": {
+      "schema": { "$ref": "#/entities/CloudFile" },
+      "description": "Owner-scoped central cloud file metadata and bounded inline backups."
+    },
+    "/schedules/{scheduleId}": {
+      "schema": { "$ref": "#/entities/ScheduleJob" },
+      "description": "Owner-scoped recurring automation workflows."
+    },
+    "/auditLogs/{logId}": {
+      "schema": { "$ref": "#/entities/AuditLog" },
+      "description": "Owner-scoped immutable append-only audit log records."
+    },
+    "/serviceOutputs/{outputId}": {
+      "schema": { "$ref": "#/entities/ServiceOutput" },
+      "description": "Owner-scoped generated outputs from Business & Digital Service Modules A-G."
+    }
+  }
+}

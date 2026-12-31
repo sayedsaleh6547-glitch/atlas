@@ -1,0 +1,544 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Core hardened helpers
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(ownerId) {
+      return isVerified() && request.auth.uid == ownerId;
+    }
+
+    function isAdmin() {
+      return isVerified() && (
+        request.auth.token.email == 'novaai.digital123s@gmail.com' ||
+        request.auth.token.email == 'sayedsaleh6547@gmail.com' ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isValidString(val, minLen, maxLen) {
+      return val is string && val.size() >= minLen && val.size() <= maxLen;
+    }
+
+    function isValidBoundedStringArray(arr, maxLen) {
+      return arr is list && arr.size() <= maxLen && (arr.size() == 0 || arr[0] is string);
+    }
+
+    function isValidBoundedMapArray(arr, maxLen) {
+      return arr is list && arr.size() <= maxLen && (arr.size() == 0 || arr[0] is map);
+    }
+
+    // Entity validation blueprints
+    function isValidUserProfile(data) {
+      return data.keys().hasAll(['uid', 'email', 'displayName', 'centralOwnerEmail', 'language', 'theme', 'seededAgents', 'seededKnowledge', 'telegramConfigured', 'aiRequestsCount', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'email', 'displayName', 'centralOwnerEmail', 'language', 'theme', 'seededAgents', 'seededKnowledge', 'telegramConfigured', 'aiRequestsCount', 'createdAt', 'updatedAt'])
+        && isValidId(data.uid)
+        && data.uid == request.auth.uid
+        && isValidString(data.email, 3, 200)
+        && isValidString(data.displayName, 0, 120)
+        && isValidString(data.centralOwnerEmail, 3, 200)
+        && data.language in ['ar', 'en']
+        && data.theme in ['light', 'dark']
+        && data.seededAgents is bool
+        && data.seededKnowledge is bool
+        && data.telegramConfigured is bool
+        && data.aiRequestsCount is number
+        && data.aiRequestsCount >= 0
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidTask(data) {
+      return data.keys().hasAll(['ownerId', 'title', 'prompt', 'language', 'assignedAgentId', 'delegatedAgents', 'planSteps', 'status', 'priority', 'retryCount', 'maxRetries', 'checkpoint', 'resultSummary', 'errorMessage', 'approvalRequired', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'title', 'prompt', 'language', 'assignedAgentId', 'delegatedAgents', 'planSteps', 'status', 'priority', 'retryCount', 'maxRetries', 'checkpoint', 'resultSummary', 'errorMessage', 'approvalRequired', 'createdAt', 'updatedAt'])
+        && isValidId(data.ownerId)
+        && data.ownerId == request.auth.uid
+        && isValidString(data.title, 1, 200)
+        && isValidString(data.prompt, 1, 4000)
+        && data.language in ['ar', 'en']
+        && isValidString(data.assignedAgentId, 0, 128)
+        && isValidBoundedStringArray(data.delegatedAgents, 12)
+        && isValidBoundedMapArray(data.planSteps, 20)
+        && data.status in ['queued', 'running', 'awaiting_approval', 'completed', 'failed', 'cancelled']
+        && data.priority in ['low', 'medium', 'high', 'urgent']
+        && data.retryCount is number && data.retryCount >= 0 && data.retryCount <= 10
+        && data.maxRetries is number && data.maxRetries >= 0 && data.maxRetries <= 10
+        && isValidString(data.checkpoint, 0, 500)
+        && isValidString(data.resultSummary, 0, 20000)
+        && isValidString(data.errorMessage, 0, 2000)
+        && data.approvalRequired is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidAgent(data) {
+      return data.keys().hasAll(['ownerId', 'code', 'nameAr', 'nameEn', 'roleAr', 'roleEn', 'category', 'permissions', 'requiresApprovalFor', 'systemPrompt', 'status', 'tasksCompleted', 'tasksFailed', 'isCustom', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'code', 'nameAr', 'nameEn', 'roleAr', 'roleEn', 'category', 'permissions', 'requiresApprovalFor', 'systemPrompt', 'status', 'tasksCompleted', 'tasksFailed', 'isCustom', 'createdAt', 'updatedAt'])
+        && isValidId(data.ownerId)
+        && data.ownerId == request.auth.uid
+        && isValidId(data.code) && data.code.size() <= 64
+        && isValidString(data.nameAr, 1, 120)
+        && isValidString(data.nameEn, 1, 120)
+        && isValidString(data.roleAr, 1, 500)
+        && isValidString(data.roleEn, 1, 500)
+        && data.category in ['core', 'growth', 'engineering', 'operations', 'knowledge', 'finance']
+        && isValidBoundedStringArray(data.permissions, 15)
+        && isValidBoundedStringArray(data.requiresApprovalFor, 15)
+        && isValidString(data.systemPrompt, 1, 3000)
+        && data.status in ['ready', 'busy', 'paused']
+        && data.tasksCompleted is number && data.tasksCompleted >= 0
+        && data.tasksFailed is number && data.tasksFailed >= 0
+        && data.isCustom is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidApproval(data) {
+      return data.keys().hasAll(['ownerId', 'title', 'actionType', 'riskLevel', 'requestedByAgentId', 'relatedTaskId', 'payloadSummary', 'decision', 'decisionNote', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'title', 'actionType', 'riskLevel', 'requestedByAgentId', 'relatedTaskId', 'payloadSummary', 'decision', 'decisionNote', 'createdAt', 'updatedAt'])
+        && isValidId(data.ownerId)
+        && data.ownerId == request.auth.uid
+        && isValidString(data.title, 1, 200)
+        && data.actionType in ['publish', 'delete', 'pricing', 'external_message', 'customer_contact', 'financial', 'purchase', 'ownership', 'security', 'irreversible']
+        && data.riskLevel in ['low', 'medium', 'high', 'critical']
+        && isValidString(data.requestedByAgentId, 0, 128)
+        && isValidString(data.relatedTaskId, 0, 128)
+        && isValidString(data.payloadSummary, 1, 4000)
+        && data.decision in ['pending', 'approved', 'rejected']
+        && isValidString(data.decisionNote, 0, 1000)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidLead(data) {
+      return data.keys().hasAll(['ownerId', 'businessName', 'sector', 'region', 'country', 'city', 'contactInfo', 'sourceUrl', 'evidenceNotes', 'status', 'score', 'proposalDraft', 'draftMessage', 'duplicateKey', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'businessName', 'sector', 'region', 'country', 'city', 'contactInfo', 'sourceUrl', 'evidenceNotes', 'status', 'score', 'proposalDraft', 'draftMessage', 'duplicateKey', 'createdAt', 'updatedAt'])
+        && isValidId(data.ownerId)
+        && data.ownerId == request.auth.uid
+        && isValidString(data.businessName, 1, 200)
+        && isValidString(data.sector, 0, 120)
+        && data.region in ['gulf', 'egypt', 'arab', 'international']
+        && isValidString(data.country, 0, 100)
+        && isValidString(data.city, 0, 100)
+        && isValidString(data.contactInfo, 0, 300)
+        && isValidString(data.sourceUrl, 0, 500)
+        && isValidString(data.evidenceNotes, 0, 3000)
+        && data.status in ['new', 'researched', 'qualified', 'proposal_drafted', 'awaiting_approval', 'won', 'archived']
+        && data.score is number && data.score >= 0 && data.score <= 100
+        && isValidString(data.proposalDraft, 0, 10000)
+        && isValidString(data.draftMessage, 0, 4000)
+        && isValidString(data.duplicateKey, 1, 220)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidCustomer(data) {
+      return data.keys().hasAll(['ownerId', 'businessName', 'contactName', 'sector', 'country', 'phone', 'email', 'status', 'notes', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'businessName', 'contactName', 'sector', 'country', 'phone', 'email', 'status', 'notes', 'createdAt', 'updatedAt'])
+        && isValidId(data.ownerId)
+        && data.ownerId == request.auth.uid
+        && isValidString(data.businessName, 1, 200)
+        && isValidString(data.contactName, 0, 120)
+        && isValidString(data.sector, 0, 120)
+        && isValidString(data.country, 0, 100)
+        && isValidString(data.phone, 0, 60)
+        && isValidString(data.email, 0, 200)
+        && data.status in ['active', 'follow_up', 'paused', 'closed']
+        && isValidString(data.notes, 0, 3000)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidInvoice(data) {
+      return data.keys().hasAll(['ownerId', 'customerId', 'customerName', 'title', 'recordType', 'amount', 'currency', 'status', 'dueDate', 'notes', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'customerId', 'customerName', 'title', 'recordType', 'amount', 'currency', 'status', 'dueDate', 'notes', 'createdAt', 'updatedAt'])
+        && isValidId(data.ownerId)
+        && data.ownerId == request.auth.uid
+        && isValidString(data.customerId, 0, 128)
+        && isValidString(data.customerName, 1, 200)
+        && isValidString(data.title, 1, 200)
+        && data.recordType in ['invoice', 'payment', 'expense', 'debt']
+        && data.amount is number && data.amount >= 0
+        && data.currency in ['EGP', 'SAR', 'AED', 'USD', 'EUR']
+        && data.status in ['draft', 'pending', 'paid', 'overdue']
+        && isValidString(data.dueDate, 0, 40)
+        && isValidString(data.notes, 0, 1500)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidKnowledge(data) {
+      return data.keys().hasAll(['ownerId', 'title', 'docType', 'version', 'category', 'content', 'tags', 'securityReviewed', 'approvedByOwner', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'title', 'docType', 'version', 'category', 'content', 'tags', 'securityReviewed', 'approvedByOwner', 'createdAt', 'updatedAt'])
+        && isValidId(data.ownerId)
+        && data.ownerId == request.auth.uid
+        && isValidString(data.title, 1, 200)
+        && data.docType in ['memory', 'skill', 'workflow', 'documentation', 'archive']
+        && isValidString(data.version, 1, 32)
+        && isValidString(data.category, 0, 100)
+        && isValidString(data.content, 1, 20000)
+        && isValidBoundedStringArray(data.tags, 10)
+        && data.securityReviewed is bool
+        && data.approvedByOwner is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidCloudFile(data) {
+      return data.keys().hasAll(['ownerId', 'fileName', 'category', 'storageProvider', 'mimeType', 'sizeBytes', 'contentText', 'externalUrl', 'version', 'checksum', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'fileName', 'category', 'storageProvider', 'mimeType', 'sizeBytes', 'contentText', 'externalUrl', 'version', 'checksum', 'createdAt', 'updatedAt'])
+        && isValidId(data.ownerId)
+        && data.ownerId == request.auth.uid
+        && isValidString(data.fileName, 1, 200)
+        && data.category in ['document', 'backup', 'report', 'config', 'skill', 'archive']
+        && data.storageProvider in ['firestore_inline', 'google_drive', 'nextcloud_ref', 'export_bundle']
+        && isValidString(data.mimeType, 0, 120)
+        && data.sizeBytes is number && data.sizeBytes >= 0 && data.sizeBytes <= 500000000
+        && isValidString(data.contentText, 0, 25000)
+        && isValidString(data.externalUrl, 0, 500)
+        && isValidString(data.version, 0, 32)
+        && isValidString(data.checksum, 0, 128)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidSchedule(data) {
+      return data.keys().hasAll(['ownerId', 'title', 'description', 'agentId', 'prompt', 'cadence', 'nextRunLabel', 'enabled', 'lastRunStatus', 'runCount', 'requiresApproval', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'title', 'description', 'agentId', 'prompt', 'cadence', 'nextRunLabel', 'enabled', 'lastRunStatus', 'runCount', 'requiresApproval', 'createdAt', 'updatedAt'])
+        && isValidId(data.ownerId)
+        && data.ownerId == request.auth.uid
+        && isValidString(data.title, 1, 200)
+        && isValidString(data.description, 0, 1000)
+        && isValidString(data.agentId, 0, 128)
+        && isValidString(data.prompt, 1, 3000)
+        && data.cadence in ['once', 'hourly', 'daily', 'weekly', 'monthly']
+        && isValidString(data.nextRunLabel, 0, 120)
+        && data.enabled is bool
+        && data.lastRunStatus in ['never', 'completed', 'failed', 'awaiting_approval']
+        && data.runCount is number && data.runCount >= 0
+        && data.requiresApproval is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidAuditLog(data) {
+      return data.keys().hasAll(['ownerId', 'actorType', 'actorId', 'eventType', 'severity', 'summary', 'targetPath', 'createdAt'])
+        && data.keys().hasOnly(['ownerId', 'actorType', 'actorId', 'eventType', 'severity', 'summary', 'targetPath', 'createdAt'])
+        && isValidId(data.ownerId)
+        && data.ownerId == request.auth.uid
+        && data.actorType in ['owner', 'agent', 'system']
+        && isValidString(data.actorId, 1, 128)
+        && isValidString(data.eventType, 1, 100)
+        && data.severity in ['info', 'warning', 'critical']
+        && isValidString(data.summary, 1, 1000)
+        && isValidString(data.targetPath, 0, 200)
+        && data.createdAt is timestamp;
+    }
+
+    function isValidServiceOutput(data) {
+      return data.keys().hasAll(['ownerId', 'moduleKey', 'title', 'inputPrompt', 'outputText', 'agentId', 'status', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'moduleKey', 'title', 'inputPrompt', 'outputText', 'agentId', 'status', 'createdAt', 'updatedAt'])
+        && isValidId(data.ownerId)
+        && data.ownerId == request.auth.uid
+        && data.moduleKey in ['business_automation', 'content_publishing', 'audio_language', 'education_knowledge', 'creative_design', 'research_specialist', 'personal_assistant']
+        && isValidString(data.title, 1, 200)
+        && isValidString(data.inputPrompt, 1, 4000)
+        && isValidString(data.outputText, 1, 20000)
+        && isValidString(data.agentId, 0, 128)
+        && data.status in ['draft', 'approved', 'archived']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // Connection probe document (read-only)
+    match /test/connection {
+      allow get: if true;
+      allow list, write: if false;
+    }
+
+    // Admin markers (read own only; no client write)
+    match /admins/{uid} {
+      allow get: if isVerified() && isValidId(uid) && request.auth.uid == uid;
+      allow list, create, update, delete: if false;
+    }
+
+    // Users private workspace profile (PII isolated to owner)
+    match /users/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isSignedIn() && resource.data.uid == request.auth.uid;
+      allow create: if isVerified()
+        && isValidId(userId)
+        && userId == request.auth.uid
+        && isValidUserProfile(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerified()
+        && isValidId(userId)
+        && isValidUserProfile(incoming())
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin() ||
+          (isOwner(userId) && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'centralOwnerEmail', 'language', 'theme', 'seededAgents', 'seededKnowledge', 'telegramConfigured', 'aiRequestsCount', 'updatedAt']))
+        );
+      allow delete: if false;
+    }
+
+    // Tasks queue & ATLAS Core orchestration
+    match /tasks/{taskId} {
+      allow get: if isValidId(taskId) && isSignedIn() && (existing().ownerId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && resource.data.ownerId == request.auth.uid;
+      allow create: if isVerified()
+        && isValidId(taskId)
+        && isValidTask(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerified()
+        && isValidId(taskId)
+        && isValidTask(incoming())
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin() ||
+          (isOwner(existing().ownerId) && incoming().diff(existing()).affectedKeys().hasOnly(['title', 'prompt', 'language', 'assignedAgentId', 'delegatedAgents', 'planSteps', 'status', 'priority', 'retryCount', 'maxRetries', 'checkpoint', 'resultSummary', 'errorMessage', 'approvalRequired', 'updatedAt']))
+        );
+      allow delete: if isValidId(taskId) && (isOwner(existing().ownerId) || isAdmin());
+    }
+
+    // Specialized Agents
+    match /agents/{agentId} {
+      allow get: if isValidId(agentId) && isSignedIn() && (existing().ownerId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && resource.data.ownerId == request.auth.uid;
+      allow create: if isVerified()
+        && isValidId(agentId)
+        && isValidAgent(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerified()
+        && isValidId(agentId)
+        && isValidAgent(incoming())
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin() ||
+          (isOwner(existing().ownerId) && incoming().diff(existing()).affectedKeys().hasOnly(['nameAr', 'nameEn', 'roleAr', 'roleEn', 'category', 'permissions', 'requiresApprovalFor', 'systemPrompt', 'status', 'tasksCompleted', 'tasksFailed', 'updatedAt']))
+        );
+      allow delete: if isValidId(agentId) && (isOwner(existing().ownerId) || isAdmin());
+    }
+
+    // Governance & Approvals (terminal lock on approved/rejected)
+    match /approvals/{approvalId} {
+      allow get: if isValidId(approvalId) && isSignedIn() && (existing().ownerId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && resource.data.ownerId == request.auth.uid;
+      allow create: if isVerified()
+        && isValidId(approvalId)
+        && isValidApproval(incoming())
+        && incoming().decision == 'pending'
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerified()
+        && isValidId(approvalId)
+        && isValidApproval(incoming())
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          (isOwner(existing().ownerId) && existing().decision == 'pending' && incoming().diff(existing()).affectedKeys().hasOnly(['decision', 'decisionNote', 'updatedAt'])) ||
+          (isAdmin() && incoming().diff(existing()).affectedKeys().hasOnly(['decision', 'decisionNote', 'payloadSummary', 'updatedAt']))
+        );
+      allow delete: if false;
+    }
+
+    // Leads & Customer Research
+    match /leads/{leadId} {
+      allow get: if isValidId(leadId) && isSignedIn() && (existing().ownerId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && resource.data.ownerId == request.auth.uid;
+      allow create: if isVerified()
+        && isValidId(leadId)
+        && isValidLead(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerified()
+        && isValidId(leadId)
+        && isValidLead(incoming())
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin() ||
+          (isOwner(existing().ownerId) && incoming().diff(existing()).affectedKeys().hasOnly(['businessName', 'sector', 'region', 'country', 'city', 'contactInfo', 'sourceUrl', 'evidenceNotes', 'status', 'score', 'proposalDraft', 'draftMessage', 'duplicateKey', 'updatedAt']))
+        );
+      allow delete: if isValidId(leadId) && (isOwner(existing().ownerId) || isAdmin());
+    }
+
+    // CRM Customers (PII isolated to owner)
+    match /customers/{customerId} {
+      allow get: if isValidId(customerId) && isSignedIn() && (existing().ownerId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && resource.data.ownerId == request.auth.uid;
+      allow create: if isVerified()
+        && isValidId(customerId)
+        && isValidCustomer(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerified()
+        && isValidId(customerId)
+        && isValidCustomer(incoming())
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin() ||
+          (isOwner(existing().ownerId) && incoming().diff(existing()).affectedKeys().hasOnly(['businessName', 'contactName', 'sector', 'country', 'phone', 'email', 'status', 'notes', 'updatedAt']))
+        );
+      allow delete: if isValidId(customerId) && (isOwner(existing().ownerId) || isAdmin());
+    }
+
+    // Financial Records (Invoices, Payments, Expenses, Debts)
+    match /invoices/{invoiceId} {
+      allow get: if isValidId(invoiceId) && isSignedIn() && (existing().ownerId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && resource.data.ownerId == request.auth.uid;
+      allow create: if isVerified()
+        && isValidId(invoiceId)
+        && isValidInvoice(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerified()
+        && isValidId(invoiceId)
+        && isValidInvoice(incoming())
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin() ||
+          (isOwner(existing().ownerId) && incoming().diff(existing()).affectedKeys().hasOnly(['customerId', 'customerName', 'title', 'recordType', 'amount', 'currency', 'status', 'dueDate', 'notes', 'updatedAt']))
+        );
+      allow delete: if isValidId(invoiceId) && (isOwner(existing().ownerId) || isAdmin());
+    }
+
+    // Memory, Skills & Knowledge Base
+    match /knowledge/{docId} {
+      allow get: if isValidId(docId) && isSignedIn() && (existing().ownerId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && resource.data.ownerId == request.auth.uid;
+      allow create: if isVerified()
+        && isValidId(docId)
+        && isValidKnowledge(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerified()
+        && isValidId(docId)
+        && isValidKnowledge(incoming())
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin() ||
+          (isOwner(existing().ownerId) && incoming().diff(existing()).affectedKeys().hasOnly(['title', 'docType', 'version', 'category', 'content', 'tags', 'securityReviewed', 'approvedByOwner', 'updatedAt']))
+        );
+      allow delete: if isValidId(docId) && (isOwner(existing().ownerId) || isAdmin());
+    }
+
+    // Cloud Storage Manager metadata & text/JSON backups
+    match /files/{fileId} {
+      allow get: if isValidId(fileId) && isSignedIn() && (existing().ownerId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && resource.data.ownerId == request.auth.uid;
+      allow create: if isVerified()
+        && isValidId(fileId)
+        && isValidCloudFile(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerified()
+        && isValidId(fileId)
+        && isValidCloudFile(incoming())
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin() ||
+          (isOwner(existing().ownerId) && incoming().diff(existing()).affectedKeys().hasOnly(['fileName', 'category', 'storageProvider', 'mimeType', 'sizeBytes', 'contentText', 'externalUrl', 'version', 'checksum', 'updatedAt']))
+        );
+      allow delete: if isValidId(fileId) && (isOwner(existing().ownerId) || isAdmin());
+    }
+
+    // Automation & Scheduled Workflows
+    match /schedules/{scheduleId} {
+      allow get: if isValidId(scheduleId) && isSignedIn() && (existing().ownerId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && resource.data.ownerId == request.auth.uid;
+      allow create: if isVerified()
+        && isValidId(scheduleId)
+        && isValidSchedule(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerified()
+        && isValidId(scheduleId)
+        && isValidSchedule(incoming())
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin() ||
+          (isOwner(existing().ownerId) && incoming().diff(existing()).affectedKeys().hasOnly(['title', 'description', 'agentId', 'prompt', 'cadence', 'nextRunLabel', 'enabled', 'lastRunStatus', 'runCount', 'requiresApproval', 'updatedAt']))
+        );
+      allow delete: if isValidId(scheduleId) && (isOwner(existing().ownerId) || isAdmin());
+    }
+
+    // Append-only Immutable Audit Trail
+    match /auditLogs/{logId} {
+      allow get: if isValidId(logId) && isSignedIn() && (existing().ownerId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && resource.data.ownerId == request.auth.uid;
+      allow create: if isVerified()
+        && isValidId(logId)
+        && isValidAuditLog(incoming())
+        && incoming().createdAt == request.time;
+      allow update, delete: if false;
+    }
+
+    // Business & Digital Service Modules Outputs
+    match /serviceOutputs/{outputId} {
+      allow get: if isValidId(outputId) && isSignedIn() && (existing().ownerId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && resource.data.ownerId == request.auth.uid;
+      allow create: if isVerified()
+        && isValidId(outputId)
+        && isValidServiceOutput(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerified()
+        && isValidId(outputId)
+        && isValidServiceOutput(incoming())
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin() ||
+          (isOwner(existing().ownerId) && incoming().diff(existing()).affectedKeys().hasOnly(['title', 'inputPrompt', 'outputText', 'agentId', 'status', 'updatedAt']))
+        );
+      allow delete: if isValidId(outputId) && (isOwner(existing().ownerId) || isAdmin());
+    }
+  }
+}

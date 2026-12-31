@@ -1,0 +1,6 @@
+{
+  "name": "ATLAS AI — أطلس",
+  "description": "Autonomous zero-cost, cloud-first, mobile-friendly multi-agent AI ecosystem with Arabic/English command dashboard, 20 specialized agents, CRM, approval governance, memory/skills archive, business service modules, and portability exports.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

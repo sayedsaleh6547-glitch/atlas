@@ -1,0 +1,19 @@
+{
+  "name": "ATLAS AI — أطلس",
+  "short_name": "أطلس",
+  "description": "منظومة الذكاء الاصطناعي السحابية متعددة الوكلاء — موقع ويب كامل بدون تكلفة",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#0F172A",
+  "theme_color": "#0F172A",
+  "lang": "ar",
+  "dir": "rtl",
+  "icons": [
+    {
+      "src": "/src/assets/images/atlas_brand_mark_1798654049956.jpg",
+      "sizes": "512x512",
+      "type": "image/jpeg",
+      "purpose": "any"
+    }
+  ]
+}
