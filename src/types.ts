@@ -6,6 +6,7 @@ export type ThemeMode = 'light' | 'dark';
 export type NavTab =
   | 'dashboard'
   | 'core'
+  | 'computer'
   | 'avatars'
   | 'tools'
   | 'agents'

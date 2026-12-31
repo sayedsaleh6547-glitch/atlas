@@ -47,6 +47,7 @@ import type {
 import { ShellLayout } from './components/ShellLayout';
 import { DashboardView } from './components/DashboardView';
 import { CoreChatView } from './components/CoreChatView';
+import { ComputerView } from './components/ComputerView';
 import { VirtualAvatarsView } from './components/VirtualAvatarsView';
 import { DigitalHandsView } from './components/DigitalHandsView';
 import { AgentsView } from './components/AgentsView';
@@ -653,6 +654,9 @@ export default function App() {
               onNotify={addNotification}
               onSendReport={sendReport}
             />
+          )}
+          {activeTab === 'computer' && (
+            <ComputerView language={language} onNotify={addNotification} />
           )}
           {activeTab === 'avatars' && (
             <VirtualAvatarsView

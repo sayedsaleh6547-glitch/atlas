@@ -11,6 +11,7 @@ import {
   LayoutDashboard,
   LogOut,
   Menu,
+  Monitor,
   Moon,
   Send,
   Sun,
@@ -53,6 +54,7 @@ export function ShellLayout({
   const navItems: Array<{ id: NavTab; label: string; icon: typeof LayoutDashboard; count?: number }> = [
     { id: 'dashboard', label: copy.nav.dashboard, icon: LayoutDashboard },
     { id: 'core', label: copy.nav.core, icon: Send },
+    { id: 'computer', label: copy.nav.computer, icon: Monitor },
     { id: 'avatars', label: copy.nav.avatars, icon: Clapperboard },
     { id: 'tools', label: copy.nav.tools, icon: Wrench },
     { id: 'agents', label: copy.nav.agents, icon: Bot },
@@ -252,7 +254,7 @@ export function ShellLayout({
             type="button"
             onClick={() => setMoreOpen(true)}
             className={`flex flex-col items-center justify-center gap-0.5 min-h-[44px] text-[10px] font-semibold ${
-              ['avatars', 'tools', 'agents', 'services', 'knowledge', 'monitoring', 'docs'].includes(activeTab)
+              ['computer', 'avatars', 'tools', 'agents', 'services', 'knowledge', 'monitoring', 'docs'].includes(activeTab)
                 ? 'text-amber-700 dark:text-amber-400'
                 : 'text-slate-600 dark:text-slate-400'
             }`}
